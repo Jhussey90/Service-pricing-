@@ -73,6 +73,7 @@
     .quote-badge { padding: 7px 9px; border: 1px solid rgba(255,255,255,.2); border-radius: 7px; color: #dce9df; font-size: 10px; font-weight: 700; }
     .service-label { margin: 31px 0 7px; color: #c1d5c8; font-size: 12px; }
     .service-name { min-height: 28px; margin: 0; overflow-wrap: anywhere; font-size: 19px; font-weight: 650; letter-spacing: -.04em; }
+    .configuration-label { margin: 7px 0 0; color: #c1d5c8; font-size: 11px; line-height: 1.55; }
     .total-label { margin: 31px 0 5px; color: #c1d5c8; font-size: 12px; }
     .total-amount { margin: 0; font-size: clamp(43px, 5vw, 56px); font-weight: 750; line-height: 1.1; letter-spacing: -.065em; font-variant-numeric: tabular-nums; }
     .per-hour { margin: 9px 0 0; color: #c1d5c8; font-size: 12px; }
@@ -141,6 +142,45 @@
             <input id="service-name" name="service-name" type="text" value="Website design" maxlength="80" placeholder="e.g. Website design">
           </div>
           <div class="field">
+            <label for="system-type">System type</label>
+            <div class="input-wrap select-wrap"><select id="system-type" name="system-type">
+              <option value="" selected>Select a system</option>
+              <option>Veterinary</option>
+              <option>Clinical</option>
+              <option>University Research</option>
+              <option>University Teaching</option>
+              <option>Lower Education</option>
+              <option>Asbestos Applied</option>
+            </select></div>
+          </div>
+          <div class="field">
+            <label for="system-count">Number of systems</label>
+            <div class="input-wrap select-wrap"><select id="system-count" name="system-count">
+              <option value="" selected>Select quantity</option>
+              <option>1</option>
+              <option>2-3</option>
+              <option>4-6</option>
+              <option>7-12</option>
+              <option>13-20</option>
+              <option>21-30</option>
+              <option>30-45</option>
+              <option>45-99</option>
+              <option>100+</option>
+            </select></div>
+          </div>
+          <div class="field full">
+            <label for="contrast-method">Contrast method</label>
+            <div class="input-wrap select-wrap"><select id="contrast-method" name="contrast-method">
+              <option value="Not included" selected>Not included</option>
+              <option>Brightfield</option>
+              <option>Darkfield</option>
+              <option>Phase contrast</option>
+              <option>Differential interference contrast (DIC)</option>
+              <option>Fluorescence</option>
+              <option>Polarized light</option>
+            </select></div>
+          </div>
+          <div class="field">
             <label for="currency">Currency</label>
             <div class="input-wrap select-wrap"><select id="currency" name="currency" aria-label="Currency">
               <option value="USD">USD — US Dollar</option><option value="GBP">GBP — British Pound</option><option value="EUR">EUR — Euro</option><option value="CAD">CAD — Canadian Dollar</option><option value="AUD">AUD — Australian Dollar</option><option value="NZD">NZD — New Zealand Dollar</option><option value="JPY">JPY — Japanese Yen</option><option value="INR">INR — Indian Rupee</option>
@@ -185,6 +225,7 @@
           <div class="summary-top"><h2>Your estimate</h2><span class="quote-badge">PRICE BREAKDOWN</span></div>
           <p class="service-label">Prepared for</p>
           <p class="service-name" id="summary-name">Website design</p>
+          <p class="configuration-label" id="configuration-summary">System: Not selected · Quantity: Not selected · Contrast: Not included</p>
           <p class="total-label">Estimated total</p>
           <p class="total-amount" id="total-amount">$1,140.00</p>
           <p class="per-hour" id="effective-rate">$95.00 effective per hour</p>
@@ -225,6 +266,9 @@
       }).format(Number.isFinite(value) ? value : 0);
       const update = () => {
         const serviceName = form.elements['service-name'].value.trim() || 'Your service';
+        const systemType = form.elements['system-type'].value || 'Not selected';
+        const systemCount = form.elements['system-count'].value || 'Not selected';
+        const contrastMethod = form.elements['contrast-method'].value;
         const rate = getNumber('rate');
         const hours = getNumber('hours');
         const materials = getNumber('materials');
@@ -239,6 +283,8 @@
         const effectiveRate = hours > 0 ? total / hours : 0;
 
         document.getElementById('summary-name').textContent = serviceName;
+        document.getElementById('configuration-summary').textContent =
+          `System: ${systemType} · Quantity: ${systemCount} · Contrast: ${contrastMethod}`;
         document.getElementById('total-amount').textContent = formatMoney(total);
         document.getElementById('effective-rate').textContent = `${formatMoney(effectiveRate)} effective per hour`;
         document.getElementById('labor-detail').textContent = `(${hours.toLocaleString(undefined, { maximumFractionDigits: 2 })} hrs × ${formatCompactMoney(rate)})`;
@@ -271,6 +317,9 @@
         const name = form.elements['service-name'].value.trim() || 'Your service';
         const quote = [
           `Estimate for ${name}`,
+          `System: ${form.elements['system-type'].value || 'Not selected'}`,
+          `Number of systems: ${form.elements['system-count'].value || 'Not selected'}`,
+          `Contrast method: ${form.elements['contrast-method'].value}`,
           `Labor: ${document.getElementById('labor-amount').textContent} ${document.getElementById('labor-detail').textContent}`,
           `Materials & expenses: ${document.getElementById('materials-amount').textContent}`,
           ...(getNumber('discount') > 0 ? [`Discount: ${document.getElementById('discount-amount').textContent}`] : []),
