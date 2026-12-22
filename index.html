@@ -1,349 +1,233 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#f6f7f4">
-  <meta name="description" content="Build a clear, accurate service quote in seconds with the Service Pricing Calculator.">
-  <title>Service Pricing Calculator</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Unit Pricing Calculator</title>
   <style>
     :root {
       color-scheme: light;
-      --ink: #17231f;
-      --muted: #74817b;
-      --line: #e6eae5;
-      --paper: #fff;
-      --canvas: #f6f7f4;
-      --green: #245c49;
-      --green-dark: #194533;
-      --mint: #e7f1e9;
-      --lime: #d7ed9f;
-      --shadow: 0 24px 70px rgba(32, 49, 40, .08);
       font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #172033;
+      background: #f3f6fb;
     }
+
     * { box-sizing: border-box; }
-    body { margin: 0; min-width: 320px; background: var(--canvas); color: var(--ink); }
-    button, input, select { font: inherit; }
-    button, input, select { -webkit-tap-highlight-color: transparent; }
-    .page { width: min(1120px, calc(100% - 48px)); margin: 0 auto; padding: 34px 0 54px; }
-    .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 56px; }
-    .brand { display: inline-flex; align-items: center; gap: 11px; color: var(--ink); text-decoration: none; font-size: 15px; font-weight: 750; letter-spacing: -.035em; }
-    .brand-mark { display: grid; width: 35px; height: 35px; place-items: center; border-radius: 11px; background: var(--green); color: white; }
-    .brand-mark svg { width: 19px; height: 19px; }
-    .top-note { color: var(--muted); font-size: 13px; }
-    .intro { max-width: 650px; margin: 0 auto 34px; text-align: center; }
-    .eyebrow { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 14px; color: var(--green); font-size: 11px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
-    .eyebrow::before { width: 7px; height: 7px; border-radius: 50%; background: #83b756; content: ""; }
-    h1 { margin: 0; font-size: clamp(32px, 5vw, 48px); line-height: 1.08; letter-spacing: -.06em; }
-    .intro p { margin: 14px auto 0; max-width: 490px; color: var(--muted); font-size: 15px; line-height: 1.65; }
-    .calculator { display: grid; grid-template-columns: minmax(0, 1.13fr) minmax(350px, .87fr); overflow: hidden; border: 1px solid #e7ebe6; border-radius: 22px; background: var(--paper); box-shadow: var(--shadow); }
-    .form-panel { padding: 36px 40px 38px; }
-    .section-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 27px; }
-    .section-heading h2 { margin: 0; font-size: 18px; letter-spacing: -.04em; }
-    .section-heading p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
-    .autosave { display: inline-flex; align-items: center; gap: 6px; padding: 7px 9px; border-radius: 20px; background: #f0f5ef; color: #52705c; font-size: 10px; font-weight: 700; white-space: nowrap; }
-    .autosave svg { width: 13px; height: 13px; }
-    .field { min-width: 0; }
-    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 16px; }
-    .field.full { grid-column: 1 / -1; }
-    label { display: block; margin-bottom: 8px; color: #35413b; font-size: 12px; font-weight: 700; }
-    .input-wrap { position: relative; }
-    input, select { width: 100%; height: 46px; border: 1px solid #dfe5df; border-radius: 9px; outline: none; background: #fff; color: var(--ink); font-size: 14px; transition: border-color .15s, box-shadow .15s; }
-    input { padding: 0 13px; }
-    select { padding: 0 35px 0 13px; appearance: none; cursor: pointer; }
-    input:focus, select:focus { border-color: #78a38a; box-shadow: 0 0 0 3px rgba(75, 135, 98, .13); }
-    .with-prefix input { padding-left: 31px; }
-    .with-prefix .prefix { position: absolute; top: 50%; left: 13px; color: #7c8982; font-size: 13px; transform: translateY(-50%); pointer-events: none; }
-    .with-suffix input { padding-right: 36px; }
-    .with-suffix .suffix { position: absolute; top: 50%; right: 13px; color: #7c8982; font-size: 12px; transform: translateY(-50%); pointer-events: none; }
-    .select-wrap::after { position: absolute; top: 17px; right: 14px; width: 8px; height: 8px; border-right: 1.5px solid #66746d; border-bottom: 1.5px solid #66746d; content: ""; transform: rotate(45deg); pointer-events: none; }
-    .field-hint { margin: 7px 0 0; color: #8a958f; font-size: 11px; }
-    .divider { height: 1px; margin: 25px 0 22px; background: var(--line); }
-    .optional-title { margin: 0 0 17px; color: #38453e; font-size: 12px; font-weight: 750; }
-    .form-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 26px; }
-    .form-footnote { color: #87918c; font-size: 11px; line-height: 1.5; }
-    .reset-button { display: inline-flex; align-items: center; gap: 7px; padding: 9px 10px; border: 0; border-radius: 8px; background: transparent; color: #66746d; cursor: pointer; font-size: 12px; font-weight: 700; }
-    .reset-button:hover { background: #f3f5f2; color: var(--ink); }
-    .reset-button svg { width: 14px; height: 14px; }
-    .summary-panel { position: relative; display: flex; flex-direction: column; min-height: 100%; padding: 37px 34px 31px; overflow: hidden; background: var(--green); color: white; }
-    .summary-panel::before { position: absolute; top: -105px; right: -120px; width: 280px; height: 280px; border: 1px solid rgba(255,255,255,.09); border-radius: 50%; content: ""; box-shadow: 0 0 0 35px rgba(255,255,255,.025), 0 0 0 70px rgba(255,255,255,.02); }
-    .summary-content { position: relative; z-index: 1; }
-    .summary-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .summary-top h2 { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: -.01em; }
-    .quote-badge { padding: 7px 9px; border: 1px solid rgba(255,255,255,.2); border-radius: 7px; color: #dce9df; font-size: 10px; font-weight: 700; }
-    .service-label { margin: 31px 0 7px; color: #c1d5c8; font-size: 12px; }
-    .service-name { min-height: 28px; margin: 0; overflow-wrap: anywhere; font-size: 19px; font-weight: 650; letter-spacing: -.04em; }
-    .configuration-label { margin: 7px 0 0; color: #c1d5c8; font-size: 11px; line-height: 1.55; }
-    .total-label { margin: 31px 0 5px; color: #c1d5c8; font-size: 12px; }
-    .total-amount { margin: 0; font-size: clamp(43px, 5vw, 56px); font-weight: 750; line-height: 1.1; letter-spacing: -.065em; font-variant-numeric: tabular-nums; }
-    .per-hour { margin: 9px 0 0; color: #c1d5c8; font-size: 12px; }
-    .summary-divider { height: 1px; margin: 27px 0 19px; background: rgba(255,255,255,.2); }
-    .breakdown { display: grid; gap: 15px; }
-    .breakdown-row { display: flex; justify-content: space-between; gap: 18px; color: #e3ece5; font-size: 12px; }
-    .breakdown-row span:last-child { color: #fff; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .breakdown-row.discount span:last-child { color: var(--lime); }
-    .breakdown-row.total { margin-top: 2px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,.2); color: white; font-size: 13px; font-weight: 750; }
-    .breakdown-row.total span:last-child { font-size: 14px; }
-    .summary-bottom { position: relative; z-index: 1; margin-top: auto; padding-top: 27px; }
-    .copy-button { display: flex; width: 100%; align-items: center; justify-content: center; gap: 9px; min-height: 47px; border: 0; border-radius: 9px; background: var(--lime); color: #253c2c; cursor: pointer; font-size: 13px; font-weight: 800; transition: background .15s, transform .15s; }
-    .copy-button:hover { background: #e2f5b5; transform: translateY(-1px); }
-    .copy-button:focus-visible, .reset-button:focus-visible { outline: 3px solid #a9d887; outline-offset: 3px; }
-    .copy-button svg { width: 16px; height: 16px; }
-    .privacy-note { margin: 12px 0 0; color: #c1d5c8; text-align: center; font-size: 10px; }
-    .toast { position: fixed; right: 24px; bottom: 24px; z-index: 5; padding: 12px 16px; border: 1px solid #d8e6d9; border-radius: 10px; background: white; box-shadow: 0 8px 30px rgba(0,0,0,.12); color: var(--ink); font-size: 13px; opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .2s; pointer-events: none; }
-    .toast.show { opacity: 1; transform: translateY(0); }
-    .footer { margin-top: 25px; color: #8b9690; text-align: center; font-size: 11px; }
-    @media (max-width: 800px) {
-      .page { width: min(650px, calc(100% - 32px)); padding-top: 22px; }
-      .topbar { margin-bottom: 39px; }
-      .calculator { grid-template-columns: 1fr; }
-      .summary-panel { min-height: 460px; }
-      .form-panel { padding: 30px; }
+
+    body { margin: 0; padding: 36px 18px; }
+
+    main {
+      width: min(100%, 760px);
+      margin: 0 auto;
+      overflow: hidden;
+      background: #fff;
+      border: 1px solid #e1e7f0;
+      border-radius: 16px;
+      box-shadow: 0 16px 40px rgb(22 37 66 / 8%);
     }
-    @media (max-width: 480px) {
-      .page { width: calc(100% - 24px); padding: 16px 0 28px; }
-      .topbar { margin-bottom: 32px; }
-      .top-note { font-size: 11px; }
-      .intro { margin-bottom: 25px; }
-      .intro p { font-size: 14px; }
-      .form-panel { padding: 24px 19px; }
-      .field-grid { gap: 16px 11px; }
-      .summary-panel { min-height: 440px; padding: 28px 23px 24px; }
-      .autosave { font-size: 9px; }
+
+    header { padding: 28px 32px 22px; background: #152b4c; color: #fff; }
+    h1 { margin: 0; font-size: 1.55rem; letter-spacing: -.025em; }
+    header p { margin: 8px 0 0; color: #d3def0; font-size: .95rem; }
+    form { padding: 26px 32px 30px; }
+    .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 18px; }
+    .field { display: flex; flex-direction: column; gap: 7px; }
+    label { font-size: .9rem; font-weight: 650; }
+    select, input {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 12px;
+      border: 1px solid #cbd4e1;
+      border-radius: 8px;
+      background: #fff;
+      color: inherit;
+      font: inherit;
     }
-    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+    select:focus, input:focus { outline: 3px solid #b7d4ff; border-color: #3478d4; }
+    .hint { margin: -2px 0 0; color: #68758a; font-size: .78rem; }
+    .results {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 26px;
+      padding-top: 22px;
+      border-top: 1px solid #e6ebf2;
+    }
+    .result-card { padding: 16px; border-radius: 10px; background: #f3f6fb; }
+    .result-card.total { background: #eaf3ff; }
+    .result-label { color: #55647a; font-size: .82rem; font-weight: 600; }
+    .result-value { display: block; margin-top: 5px; font-size: 1.65rem; font-weight: 750; letter-spacing: -.03em; }
+    .breakdown { grid-column: 1 / -1; margin: 2px 0 0; padding: 0; list-style: none; }
+    .breakdown li { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; color: #45536a; font-size: .9rem; }
+    .breakdown li + li { border-top: 1px solid #edf0f5; }
+    .note { margin: 18px 0 0; color: #68758a; font-size: .8rem; line-height: 1.5; }
+    .error { min-height: 1.2em; margin: 6px 0 0; color: #a32121; font-size: .82rem; }
+
+    @media (max-width: 560px) {
+      body { padding: 16px 10px; }
+      header, form { padding-right: 20px; padding-left: 20px; }
+      .fields { grid-template-columns: 1fr; gap: 16px; }
+      .results { grid-template-columns: 1fr; }
+      .breakdown { grid-column: auto; }
+    }
   </style>
 </head>
 <body>
-  <main class="page">
-    <header class="topbar">
-      <a class="brand" href="#" aria-label="Service pricing calculator home">
-        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 17.5 9.2 13l3.1 2.8L19 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.5 8H19v4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        <span>Goodwork <span style="font-weight:500;color:#78847d">/ Tools</span></span>
-      </a>
-      <span class="top-note">A little more clarity for your business</span>
+  <main>
+    <header>
+      <h1>Unit Pricing Calculator</h1>
+      <p>Choose the unit type, discipline, and quantity to calculate your price.</p>
     </header>
-
-    <section class="intro" aria-labelledby="page-title">
-      <div class="eyebrow">Free business tool</div>
-      <h1 id="page-title">Price your work<br>with confidence.</h1>
-      <p>Build a clear service estimate in seconds. Add your time, expenses, and tax to see a price that works for you.</p>
-    </section>
-
-    <section class="calculator" aria-label="Service pricing calculator">
-      <form class="form-panel" id="pricing-form" novalidate>
-        <div class="section-heading">
-          <div><h2>Your project details</h2><p>Adjust any number to update your estimate.</p></div>
-          <span class="autosave"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3 8 3.2 3.2L13 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Live estimate</span>
+    <form id="calculator" novalidate>
+      <div class="fields">
+        <div class="field">
+          <label for="unitType">Unit type</label>
+          <select id="unitType">
+            <option value="upright">Upright / Inverted</option>
+            <option value="stereo">Stereo</option>
+          </select>
         </div>
-        <div class="field-grid">
-          <div class="field full">
-            <label for="service-name">Service or project name</label>
-            <input id="service-name" name="service-name" type="text" value="Website design" maxlength="80" placeholder="e.g. Website design">
-          </div>
-          <div class="field">
-            <label for="system-type">System type</label>
-            <div class="input-wrap select-wrap"><select id="system-type" name="system-type">
-              <option value="" selected>Select a system</option>
-              <option>Veterinary</option>
-              <option>Clinical</option>
-              <option>University Research</option>
-              <option>University Teaching</option>
-              <option>Lower Education</option>
-              <option>Asbestos Applied</option>
-            </select></div>
-          </div>
-          <div class="field">
-            <label for="system-count">Number of systems</label>
-            <div class="input-wrap select-wrap"><select id="system-count" name="system-count">
-              <option value="" selected>Select quantity</option>
-              <option>1</option>
-              <option>2-3</option>
-              <option>4-6</option>
-              <option>7-12</option>
-              <option>13-20</option>
-              <option>21-30</option>
-              <option>30-45</option>
-              <option>45-99</option>
-              <option>100+</option>
-            </select></div>
-          </div>
-          <div class="field full">
-            <label for="contrast-method">Contrast method</label>
-            <div class="input-wrap select-wrap"><select id="contrast-method" name="contrast-method">
-              <option value="Not included" selected>Not included</option>
-              <option>Brightfield</option>
-              <option>Darkfield</option>
-              <option>Phase contrast</option>
-              <option>Differential interference contrast (DIC)</option>
-              <option>Fluorescence</option>
-              <option>Polarized light</option>
-            </select></div>
-          </div>
-          <div class="field">
-            <label for="currency">Currency</label>
-            <div class="input-wrap select-wrap"><select id="currency" name="currency" aria-label="Currency">
-              <option value="USD">USD — US Dollar</option><option value="GBP">GBP — British Pound</option><option value="EUR">EUR — Euro</option><option value="CAD">CAD — Canadian Dollar</option><option value="AUD">AUD — Australian Dollar</option><option value="NZD">NZD — New Zealand Dollar</option><option value="JPY">JPY — Japanese Yen</option><option value="INR">INR — Indian Rupee</option>
-            </select></div>
-          </div>
-          <div class="field">
-            <label for="rate">Hourly rate</label>
-            <div class="input-wrap with-prefix"><span class="prefix currency-symbol" aria-hidden="true">$</span><input id="rate" name="rate" type="number" min="0" step="0.01" value="85" inputmode="decimal"></div>
-          </div>
-          <div class="field">
-            <label for="hours">Estimated hours</label>
-            <div class="input-wrap with-suffix"><input id="hours" name="hours" type="number" min="0" step="0.25" value="12" inputmode="decimal"><span class="suffix">hrs</span></div>
-          </div>
-          <div class="field">
-            <label for="materials">Materials &amp; expenses</label>
-            <div class="input-wrap with-prefix"><span class="prefix currency-symbol" aria-hidden="true">$</span><input id="materials" name="materials" type="number" min="0" step="0.01" value="120" inputmode="decimal"></div>
-          </div>
+        <div class="field">
+          <label for="discipline">Discipline</label>
+          <select id="discipline"></select>
         </div>
-
-        <div class="divider"></div>
-        <p class="optional-title">Fine-tune your estimate <span style="font-weight:500;color:#87918c">(optional)</span></p>
-        <div class="field-grid">
-          <div class="field">
-            <label for="discount">Discount</label>
-            <div class="input-wrap with-suffix"><input id="discount" name="discount" type="number" min="0" max="100" step="0.5" value="0" inputmode="decimal"><span class="suffix">%</span></div>
-            <p class="field-hint">Applied to labor + expenses</p>
-          </div>
-          <div class="field">
-            <label for="tax">Tax rate</label>
-            <div class="input-wrap with-suffix"><input id="tax" name="tax" type="number" min="0" max="100" step="0.25" value="0" inputmode="decimal"><span class="suffix">%</span></div>
-            <p class="field-hint">Applied after discount</p>
-          </div>
+        <div class="field">
+          <label for="quantity">Number of units</label>
+          <select id="quantity"></select>
+          <p class="hint">The quantity selects the applicable volume-discount band.</p>
         </div>
-        <div class="form-actions">
-          <span class="form-footnote">Your estimate stays in this browser.<br>No account or signup needed.</span>
-          <button class="reset-button" type="reset"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.3 7a4.8 4.8 0 1 1 .8 4.1M3.3 7V3.8M3.3 7h3.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Reset</button>
+        <div class="field">
+          <label for="additional">Additional discipline</label>
+          <select id="additional">
+            <option value="0">No additional discipline</option>
+            <option value="1">Add one additional discipline (+£15 per unit)</option>
+          </select>
         </div>
-      </form>
-
-      <aside class="summary-panel" aria-live="polite" aria-label="Price estimate summary">
-        <div class="summary-content">
-          <div class="summary-top"><h2>Your estimate</h2><span class="quote-badge">PRICE BREAKDOWN</span></div>
-          <p class="service-label">Prepared for</p>
-          <p class="service-name" id="summary-name">Website design</p>
-          <p class="configuration-label" id="configuration-summary">System: Not selected · Quantity: Not selected · Contrast: Not included</p>
-          <p class="total-label">Estimated total</p>
-          <p class="total-amount" id="total-amount">$1,140.00</p>
-          <p class="per-hour" id="effective-rate">$95.00 effective per hour</p>
-          <div class="summary-divider"></div>
-          <div class="breakdown">
-            <div class="breakdown-row"><span>Labor <span id="labor-detail">(12 hrs × $85)</span></span><span id="labor-amount">$1,020.00</span></div>
-            <div class="breakdown-row"><span>Materials &amp; expenses</span><span id="materials-amount">$120.00</span></div>
-            <div class="breakdown-row discount" id="discount-row" hidden><span>Discount</span><span id="discount-amount">−$0.00</span></div>
-            <div class="breakdown-row"><span>Tax <span id="tax-detail">(0%)</span></span><span id="tax-amount">$0.00</span></div>
-            <div class="breakdown-row total"><span>Estimated total</span><span id="breakdown-total">$1,140.00</span></div>
-          </div>
+        <div class="field">
+          <label for="travelHours">Travel time (hours)</label>
+          <input id="travelHours" type="number" min="0" step="0.5" value="0" inputmode="decimal">
+          <p class="hint">£75 per hour travelled.</p>
         </div>
-        <div class="summary-bottom">
-          <button class="copy-button" id="copy-button" type="button"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="7" y="7" width="9" height="10" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M13 7V4.5A1.5 1.5 0 0 0 11.5 3h-7A1.5 1.5 0 0 0 3 4.5v8A1.5 1.5 0 0 0 4.5 14H7" stroke="currentColor" stroke-width="1.5"/></svg><span>Copy estimate</span></button>
-          <p class="privacy-note">A helpful starting point — tailor it to your business.</p>
+        <div class="field">
+          <label for="tolls">Other tolls / charges (£)</label>
+          <input id="tolls" type="number" min="0" step="0.01" value="0" inputmode="decimal">
         </div>
-      </aside>
-    </section>
-    <footer class="footer">Make good work worth it.</footer>
+      </div>
+      <p class="error" id="error" role="alert" aria-live="polite"></p>
+      <section class="results" aria-live="polite" aria-label="Price estimate">
+        <div class="result-card">
+          <span class="result-label">Price per unit</span>
+          <output class="result-value" id="unitPrice">£0.00</output>
+        </div>
+        <div class="result-card total">
+          <span class="result-label">Total price</span>
+          <output class="result-value" id="totalPrice">£0.00</output>
+        </div>
+        <ul class="breakdown" id="breakdown"></ul>
+      </section>
+      <p class="note">Volume rates are taken from the supplied pricing matrix. Additional discipline is treated as a per-unit charge; travel and tolls are added to the total.</p>
+    </form>
   </main>
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
   <script>
-    (() => {
-      const form = document.getElementById('pricing-form');
-      const currencySelect = document.getElementById('currency');
-      const symbolNodes = document.querySelectorAll('.currency-symbol');
-      const currencyNames = { USD: 'US Dollar', GBP: 'British Pound', EUR: 'Euro', CAD: 'Canadian Dollar', AUD: 'Australian Dollar', NZD: 'New Zealand Dollar', JPY: 'Japanese Yen', INR: 'Indian Rupee' };
-      const getNumber = (name) => {
-        const value = Number(form.elements[name].value);
-        return Number.isFinite(value) && value >= 0 ? value : 0;
-      };
-      const formatMoney = (value) => new Intl.NumberFormat(undefined, {
-        style: 'currency', currency: currencySelect.value, minimumFractionDigits: 2, maximumFractionDigits: 2
-      }).format(Number.isFinite(value) ? value : 0);
-      const formatCompactMoney = (value) => new Intl.NumberFormat(undefined, {
-        style: 'currency', currency: currencySelect.value, maximumFractionDigits: 2
-      }).format(Number.isFinite(value) ? value : 0);
-      const update = () => {
-        const serviceName = form.elements['service-name'].value.trim() || 'Your service';
-        const systemType = form.elements['system-type'].value || 'Not selected';
-        const systemCount = form.elements['system-count'].value || 'Not selected';
-        const contrastMethod = form.elements['contrast-method'].value;
-        const rate = getNumber('rate');
-        const hours = getNumber('hours');
-        const materials = getNumber('materials');
-        const discountRate = Math.min(getNumber('discount'), 100);
-        const taxRate = Math.min(getNumber('tax'), 100);
-        const labor = rate * hours;
-        const subtotal = labor + materials;
-        const discount = subtotal * discountRate / 100;
-        const taxable = Math.max(0, subtotal - discount);
-        const tax = taxable * taxRate / 100;
-        const total = taxable + tax;
-        const effectiveRate = hours > 0 ? total / hours : 0;
+    const pricing = {
+      upright: {
+        "Veterinary": [90, 85.5, 81, 76.5, 72, 67.5, 63, 54, 45],
+        "Clinical": [130, 123.5, 117, 110.5, 104, 97.5, 91, 78, 65],
+        "University Research": [100, 95, 90, 85, 80, 75, 70, 60, 50],
+        "University Teaching": [60, 57, 54, 51, 48, 45, 42, 36, 30],
+        "Lower Education": [40, 38, 36, 34, 32, 30, 28, 24, 20],
+        "Asbestos": [65, 61.75, 58.5, 55.25, 52, 48.75, 45.5, 39, 32.5],
+        "Applied": [120, 114, 108, 102, 96, 90, 84, 72, 60]
+      },
+      stereo: {
+        "Veterinary": [45, 42.75, 40.5, 38.25, 36, 33.75, 31.5, 27, 22.5],
+        "Clinical": [50, 47.5, 45, 42.5, 40, 37.5, 35, 30, 25],
+        "Higher Education": [40, 38, 36, 34, 32, 30, 28, 24, 20],
+        "Lower Education": [20, 19, 18, 17, 16, 15, 14, 12, 10],
+        "Asbestos": [35, 33.25, 31.5, 29.75, 28, 26.25, 24.5, 21, 17.5],
+        "Applied": [50, 47.5, 45, 42.5, 40, 37.5, 35, 30, 25]
+      }
+    };
+    const bands = [
+      { min: 1, label: "1" },
+      { min: 2, label: "2–3" },
+      { min: 4, label: "4–6" },
+      { min: 7, label: "7–12" },
+      { min: 13, label: "13–20" },
+      { min: 21, label: "21–30" },
+      { min: 31, label: "31–45" },
+      { min: 46, label: "46–99" },
+      { min: 100, label: "100+" }
+    ];
+    const currency = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
+    const unitType = document.getElementById("unitType");
+    const discipline = document.getElementById("discipline");
+    const quantity = document.getElementById("quantity");
+    const additional = document.getElementById("additional");
+    const travelHours = document.getElementById("travelHours");
+    const tolls = document.getElementById("tolls");
+    const breakdown = document.getElementById("breakdown");
 
-        document.getElementById('summary-name').textContent = serviceName;
-        document.getElementById('configuration-summary').textContent =
-          `System: ${systemType} · Quantity: ${systemCount} · Contrast: ${contrastMethod}`;
-        document.getElementById('total-amount').textContent = formatMoney(total);
-        document.getElementById('effective-rate').textContent = `${formatMoney(effectiveRate)} effective per hour`;
-        document.getElementById('labor-detail').textContent = `(${hours.toLocaleString(undefined, { maximumFractionDigits: 2 })} hrs × ${formatCompactMoney(rate)})`;
-        document.getElementById('labor-amount').textContent = formatMoney(labor);
-        document.getElementById('materials-amount').textContent = formatMoney(materials);
-        document.getElementById('discount-amount').textContent = `−${formatMoney(discount)}`;
-        document.getElementById('discount-row').hidden = discountRate === 0;
-        document.getElementById('tax-detail').textContent = `(${taxRate.toLocaleString(undefined, { maximumFractionDigits: 2 })}%)`;
-        document.getElementById('tax-amount').textContent = formatMoney(tax);
-        document.getElementById('breakdown-total').textContent = formatMoney(total);
-        const symbol = new Intl.NumberFormat(undefined, { style: 'currency', currency: currencySelect.value }).formatToParts(0).find((part) => part.type === 'currency')?.value || currencySelect.value;
-        symbolNodes.forEach((node) => { node.textContent = symbol; });
-        currencySelect.setAttribute('aria-label', `Currency, ${currencyNames[currencySelect.value]}`);
-      };
+    for (let count = 1; count <= 100; count++) {
+      quantity.add(new Option(String(count), String(count)));
+    }
+    [125, 150, 200, 250, 500, 1000].forEach(count => {
+      quantity.add(new Option(String(count), String(count)));
+    });
 
-      form.addEventListener('input', update);
-      form.addEventListener('change', update);
-      form.addEventListener('reset', () => window.setTimeout(update, 0));
-      update();
+    function updateDisciplines() {
+      const current = discipline.value;
+      discipline.replaceChildren(...Object.keys(pricing[unitType.value]).map(name => new Option(name, name)));
+      if (Object.hasOwn(pricing[unitType.value], current)) discipline.value = current;
+      calculate();
+    }
 
-      const toast = document.getElementById('toast');
-      let toastTimer;
-      const showToast = (message) => {
-        toast.textContent = message;
-        toast.classList.add('show');
-        window.clearTimeout(toastTimer);
-        toastTimer = window.setTimeout(() => toast.classList.remove('show'), 2600);
-      };
-      document.getElementById('copy-button').addEventListener('click', async () => {
-        const name = form.elements['service-name'].value.trim() || 'Your service';
-        const quote = [
-          `Estimate for ${name}`,
-          `System: ${form.elements['system-type'].value || 'Not selected'}`,
-          `Number of systems: ${form.elements['system-count'].value || 'Not selected'}`,
-          `Contrast method: ${form.elements['contrast-method'].value}`,
-          `Labor: ${document.getElementById('labor-amount').textContent} ${document.getElementById('labor-detail').textContent}`,
-          `Materials & expenses: ${document.getElementById('materials-amount').textContent}`,
-          ...(getNumber('discount') > 0 ? [`Discount: ${document.getElementById('discount-amount').textContent}`] : []),
-          `Tax: ${document.getElementById('tax-amount').textContent} ${document.getElementById('tax-detail').textContent}`,
-          `Estimated total: ${document.getElementById('total-amount').textContent}`
-        ].join('\n');
-        try {
-          await navigator.clipboard.writeText(quote);
-          showToast('Estimate copied to clipboard.');
-        } catch (error) {
-          const textArea = document.createElement('textarea');
-          textArea.value = quote;
-          textArea.setAttribute('readonly', '');
-          textArea.style.position = 'fixed';
-          textArea.style.opacity = '0';
-          document.body.appendChild(textArea);
-          textArea.select();
-          const copied = document.execCommand('copy');
-          textArea.remove();
-          if (copied) showToast('Estimate copied to clipboard.');
-          else showToast('Unable to copy — please select and copy the estimate manually.');
-        }
-      });
-    })();
+    function calculate() {
+      const count = Number(quantity.value);
+      const hours = Number(travelHours.value);
+      const tollAmount = Number(tolls.value);
+      const error = document.getElementById("error");
+
+      if (!Number.isFinite(hours) || hours < 0 || !Number.isFinite(tollAmount) || tollAmount < 0) {
+        error.textContent = "Enter valid non-negative values for travel time and tolls.";
+        return;
+      }
+      error.textContent = "";
+
+      const bandIndex = bands.reduce((selected, band, index) => count >= band.min ? index : selected, 0);
+      const baseRate = pricing[unitType.value][discipline.value][bandIndex];
+      const additionalRate = Number(additional.value) * 15;
+      const rate = baseRate + additionalRate;
+      const travelCost = hours * 75;
+      const baseSubtotal = baseRate * count;
+      const additionalCost = additionalRate * count;
+      const total = baseSubtotal + additionalCost + travelCost + tollAmount;
+
+      document.getElementById("unitPrice").textContent = currency.format(rate);
+      document.getElementById("totalPrice").textContent = currency.format(total);
+      const rows = [
+        ["Base units", `${count} × ${currency.format(baseRate)}`, currency.format(baseSubtotal)]
+      ];
+      if (additionalRate > 0) rows.push(["Additional discipline", `${count} × ${currency.format(additionalRate)}`, currency.format(additionalCost)]);
+      if (travelCost > 0) rows.push(["Travel", `${hours} × ${currency.format(75)}`, currency.format(travelCost)]);
+      if (tollAmount > 0) rows.push(["Other tolls / charges", "", currency.format(tollAmount)]);
+      breakdown.replaceChildren(...rows.map(([label, detail, amount]) => {
+        const row = document.createElement("li");
+        const description = document.createElement("span");
+        const value = document.createElement("strong");
+        description.textContent = detail ? `${label} (${detail})` : label;
+        value.textContent = amount;
+        row.append(description, value);
+        return row;
+      }));
+    }
+
+    unitType.addEventListener("change", updateDisciplines);
+    [discipline, quantity, additional, travelHours, tolls].forEach(control => {
+      control.addEventListener("input", calculate);
+      control.addEventListener("change", calculate);
+    });
+    updateDisciplines();
   </script>
 </body>
 </html>
