@@ -125,7 +125,7 @@
           <div class="field" id="additionalCountSection" hidden>
             <label for="additionalCount">Number of additional disciplines</label>
             <input id="additionalCount" type="number" min="1" step="1" value="1" inputmode="numeric" disabled>
-            <p class="hint">£15 per unit for each additional discipline, with the volume discount applied to its quantity.</p>
+            <p class="hint">£15 per additional discipline as a flat charge; the discount is based on the combined unit quantity.</p>
           </div>
         </div>
         <div class="field">
@@ -305,29 +305,33 @@
       const combinations = selectedTypes.flatMap(type => selectedDisciplines
         .filter(name => Object.hasOwn(pricing[type], name))
         .map(name => {
-        const count = quantityValues.get(`${type}|${name}`) ?? 1;
-        const bandIndex = bands.reduce((selected, band, index) => count >= band.min ? index : selected, 0);
-        const discountRate = [0, 5, 10, 15, 20, 25, 30, 40, 50][bandIndex];
-        const rate = pricing[type][name][bandIndex];
-        const additionalRate = additional.checked
-          ? additionalCountValue * 15 * (1 - discountRate / 100)
-          : 0;
-        return { type, discipline: name, count, rate, discountRate, additionalRate };
+          const count = quantityValues.get(`${type}|${name}`) ?? 1;
+          const bandIndex = bands.reduce((selected, band, index) => count >= band.min ? index : selected, 0);
+          const rate = pricing[type][name][bandIndex];
+          return { type, discipline: name, count, rate };
       }));
       const totalUnits = combinations.reduce((sum, combination) => sum + combination.count, 0);
       const baseSubtotal = combinations.reduce((sum, combination) => sum + combination.rate * combination.count, 0);
-      const additionalCost = combinations.reduce((sum, combination) => sum + combination.additionalRate * combination.count, 0);
-      const rate = totalUnits > 0 ? (baseSubtotal + additionalCost) / totalUnits : 0;
+      const overallBandIndex = bands.reduce((selected, band, index) => totalUnits >= band.min ? index : selected, 0);
+      const overallDiscount = [0, 5, 10, 15, 20, 25, 30, 40, 50][overallBandIndex];
+      const additionalCost = additional.checked
+        ? additionalCountValue * 15 * (1 - overallDiscount / 100)
+        : 0;
+      const rate = totalUnits > 0 ? baseSubtotal / totalUnits : 0;
       const travelCost = hours * 75;
       const total = baseSubtotal + additionalCost + travelCost + tollAmount;
 
       document.getElementById("unitPrice").textContent = currency.format(rate);
       document.getElementById("totalPrice").textContent = currency.format(total);
-      const rows = combinations.map(({ type, discipline: name, count, rate: combinationRate, discountRate, additionalRate }) => [
+      const rows = combinations.map(({ type, discipline: name, count, rate: combinationRate }) => [
         `${type === "upright" ? "Upright / Inverted" : "Stereo"} — ${name}`,
-        `${count} × ${currency.format(combinationRate + additionalRate)}`,
-        currency.format((combinationRate + additionalRate) * count) +
-          (additionalRate > 0 ? ` (${discountRate}% volume discount on additional disciplines)` : "")
+        `${count} × ${currency.format(combinationRate)}`,
+        currency.format(combinationRate * count)
+      ]);
+      if (additionalCost > 0) rows.push([
+        "Additional disciplines",
+        `${additionalCountValue} × ${currency.format(15)} (${overallDiscount}% discount from ${totalUnits} combined units)`,
+        currency.format(additionalCost)
       ]);
       if (travelCost > 0) rows.push(["Travel", `${hours} × ${currency.format(75)}`, currency.format(travelCost)]);
       if (tollAmount > 0) rows.push(["Other tolls / charges", "", currency.format(tollAmount)]);
