@@ -198,23 +198,25 @@
     const tolls = document.getElementById("tolls");
     const breakdown = document.getElementById("breakdown");
 
-    function createQuantitySelect(type, discipline) {
+    function createQuantityInput(type, discipline) {
       const key = `${type}|${discipline}`;
-      const select = document.createElement("select");
-      select.id = `quantity-${type}-${discipline.replaceAll(" ", "-")}`;
-      select.setAttribute("aria-label", `${type === "upright" ? "Upright / Inverted" : "Stereo"} ${discipline} number of units`);
-      for (let count = 1; count <= 100; count++) {
-        select.add(new Option(String(count), String(count)));
-      }
-      [125, 150, 200, 250, 500, 1000].forEach(count => {
-        select.add(new Option(String(count), String(count)));
-      });
-      select.value = String(quantityValues.get(key) ?? 1);
-      select.addEventListener("change", () => {
-        quantityValues.set(key, Number(select.value));
+      const input = document.createElement("input");
+      input.type = "number";
+      input.min = "0";
+      input.step = "1";
+      input.inputMode = "numeric";
+      input.id = `quantity-${type}-${discipline.replaceAll(" ", "-")}`;
+      input.setAttribute("aria-label", `${type === "upright" ? "Upright / Inverted" : "Stereo"} ${discipline} number of units`);
+      input.value = String(quantityValues.get(key) ?? 1);
+      input.addEventListener("input", () => {
+        quantityValues.set(key, input.value === "" ? NaN : Number(input.value));
         calculate();
       });
-      return select;
+      input.addEventListener("change", () => {
+        quantityValues.set(key, input.value === "" ? NaN : Number(input.value));
+        calculate();
+      });
+      return input;
     }
 
     function updateDisciplineQuantities(selectedTypes, selectedDisciplines) {
@@ -227,7 +229,7 @@
         const label = document.createElement("label");
         label.htmlFor = `quantity-${type}-${discipline.replaceAll(" ", "-")}`;
         label.textContent = `${type === "upright" ? "Upright / Inverted" : "Stereo"} — ${discipline}`;
-        row.append(label, createQuantitySelect(type, discipline));
+        row.append(label, createQuantityInput(type, discipline));
         return row;
       }));
     }
@@ -276,6 +278,19 @@
       }
       if (additional.checked && (!Number.isInteger(additionalCountValue) || additionalCountValue < 1)) {
         error.textContent = "Enter a whole number of at least 1 for additional disciplines.";
+        return;
+      }
+      const invalidQuantity = selectedTypes.some(type => selectedDisciplines
+        .filter(name => Object.hasOwn(pricing[type], name))
+        .some(name => {
+          const count = quantityValues.get(`${type}|${name}`) ?? 1;
+          return !Number.isInteger(count) || count < 0;
+        }));
+      if (invalidQuantity) {
+        error.textContent = "Enter a whole number of units greater than or equal to 0 for each selected combination.";
+        document.getElementById("unitPrice").textContent = "—";
+        document.getElementById("totalPrice").textContent = "—";
+        breakdown.replaceChildren();
         return;
       }
       if (selectedTypes.length === 0 || selectedDisciplines.length === 0) {
