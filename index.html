@@ -33,6 +33,28 @@
     .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 18px; }
     .field { display: flex; flex-direction: column; gap: 7px; }
     label { font-size: .9rem; font-weight: 650; }
+    fieldset.field { min-width: 0; margin: 0; padding: 0; border: 0; }
+    fieldset.field legend { margin-bottom: 7px; font-size: .9rem; font-weight: 650; }
+    .checkbox-options { display: flex; flex-wrap: wrap; gap: 8px; }
+    .quantity-options { display: grid; gap: 10px; }
+    .quantity-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(90px, 130px); align-items: center; gap: 12px; }
+    .quantity-row label { font-size: .88rem; font-weight: 500; }
+    .checkbox-option {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 42px;
+      padding: 8px 11px;
+      border: 1px solid #cbd4e1;
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
+      font-size: .88rem;
+      font-weight: 500;
+    }
+    .checkbox-option:has(input:checked) { border-color: #3478d4; background: #eaf3ff; }
+    .checkbox-option input { width: 16px; height: 16px; min-height: 0; margin: 0; accent-color: #2468bd; }
+    [hidden] { display: none !important; }
     select, input {
       width: 100%;
       min-height: 46px;
@@ -80,28 +102,31 @@
     </header>
     <form id="calculator" novalidate>
       <div class="fields">
+        <fieldset class="field">
+          <legend>Unit type</legend>
+          <div class="checkbox-options" id="unitTypes">
+            <label class="checkbox-option"><input type="checkbox" name="unitType" value="upright" checked> Upright / Inverted</label>
+            <label class="checkbox-option"><input type="checkbox" name="unitType" value="stereo"> Stereo</label>
+          </div>
+          <p class="hint">Select one or more options.</p>
+        </fieldset>
+        <fieldset class="field">
+          <legend>Discipline</legend>
+          <div class="checkbox-options" id="disciplines"></div>
+          <p class="hint">Select one or more options; each available type and discipline combination is included.</p>
+        </fieldset>
+        <fieldset class="field">
+          <legend>Number of units by type</legend>
+          <div class="quantity-options" id="unitQuantities"></div>
+          <p class="hint">Each type uses its own quantity to select the volume-discount band.</p>
+        </fieldset>
         <div class="field">
-          <label for="unitType">Unit type</label>
-          <select id="unitType">
-            <option value="upright">Upright / Inverted</option>
-            <option value="stereo">Stereo</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="discipline">Discipline</label>
-          <select id="discipline"></select>
-        </div>
-        <div class="field">
-          <label for="quantity">Number of units</label>
-          <select id="quantity"></select>
-          <p class="hint">The quantity selects the applicable volume-discount band.</p>
-        </div>
-        <div class="field">
-          <label for="additional">Additional discipline</label>
-          <select id="additional">
-            <option value="0">No additional discipline</option>
-            <option value="1">Add one additional discipline (+£15 per unit)</option>
-          </select>
+          <label class="checkbox-option"><input id="additional" type="checkbox"> Add additional discipline(s)</label>
+          <div class="field" id="additionalCountSection" hidden>
+            <label for="additionalCount">Number of additional disciplines</label>
+            <input id="additionalCount" type="number" min="1" step="1" value="1" inputmode="numeric" disabled>
+            <p class="hint">£15 per unit for each additional discipline.</p>
+          </div>
         </div>
         <div class="field">
           <label for="travelHours">Travel time (hours)</label>
@@ -160,55 +185,126 @@
       { min: 100, label: "100+" }
     ];
     const currency = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
-    const unitType = document.getElementById("unitType");
-    const discipline = document.getElementById("discipline");
-    const quantity = document.getElementById("quantity");
+    const unitTypes = document.getElementById("unitTypes");
+    const disciplines = document.getElementById("disciplines");
+    const unitQuantities = document.getElementById("unitQuantities");
+    const typeQuantityValues = new Map([["upright", 1], ["stereo", 1]]);
     const additional = document.getElementById("additional");
+    const additionalCount = document.getElementById("additionalCount");
+    const additionalCountSection = document.getElementById("additionalCountSection");
     const travelHours = document.getElementById("travelHours");
     const tolls = document.getElementById("tolls");
     const breakdown = document.getElementById("breakdown");
 
-    for (let count = 1; count <= 100; count++) {
-      quantity.add(new Option(String(count), String(count)));
+    function createQuantitySelect(type) {
+      const select = document.createElement("select");
+      select.id = `quantity-${type}`;
+      select.setAttribute("aria-label", `${type === "upright" ? "Upright / Inverted" : "Stereo"} number of units`);
+      for (let count = 1; count <= 100; count++) {
+        select.add(new Option(String(count), String(count)));
+      }
+      [125, 150, 200, 250, 500, 1000].forEach(count => {
+        select.add(new Option(String(count), String(count)));
+      });
+      select.value = String(typeQuantityValues.get(type) ?? 1);
+      select.addEventListener("change", () => {
+        typeQuantityValues.set(type, Number(select.value));
+        calculate();
+      });
+      return select;
     }
-    [125, 150, 200, 250, 500, 1000].forEach(count => {
-      quantity.add(new Option(String(count), String(count)));
-    });
+
+    function updateUnitQuantities(selectedTypes) {
+      unitQuantities.replaceChildren(...selectedTypes.map(type => {
+        const row = document.createElement("div");
+        row.className = "quantity-row";
+        const label = document.createElement("label");
+        label.htmlFor = `quantity-${type}`;
+        label.textContent = `${type === "upright" ? "Upright / Inverted" : "Stereo"} units`;
+        row.append(label, createQuantitySelect(type));
+        return row;
+      }));
+    }
 
     function updateDisciplines() {
-      const current = discipline.value;
-      discipline.replaceChildren(...Object.keys(pricing[unitType.value]).map(name => new Option(name, name)));
-      if (Object.hasOwn(pricing[unitType.value], current)) discipline.value = current;
+      const selectedTypes = [...unitTypes.querySelectorAll('input:checked')].map(input => input.value);
+      updateUnitQuantities(selectedTypes);
+      if (selectedTypes.length === 0) {
+        disciplines.replaceChildren();
+        calculate();
+        return;
+      }
+      const current = new Set([...disciplines.querySelectorAll('input:checked')].map(input => input.value));
+      const available = [...new Set(selectedTypes.flatMap(type => Object.keys(pricing[type])))];
+      const retained = available.filter(name => current.has(name));
+      const selectedDisciplines = retained.length > 0 ? new Set(retained) : new Set([available[0]]);
+      disciplines.replaceChildren(...available.map(name => {
+        const label = document.createElement("label");
+        label.className = "checkbox-option";
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.name = "discipline";
+        input.value = name;
+        input.checked = selectedDisciplines.has(name);
+        label.append(input, document.createTextNode(name));
+        return label;
+      }));
       calculate();
     }
 
     function calculate() {
-      const count = Number(quantity.value);
       const hours = Number(travelHours.value);
       const tollAmount = Number(tolls.value);
+      const additionalCountValue = Number(additionalCount.value);
       const error = document.getElementById("error");
+      const selectedTypes = [...unitTypes.querySelectorAll('input:checked')].map(input => input.value);
+      const selectedDisciplines = [...disciplines.querySelectorAll('input:checked')].map(input => input.value);
 
       if (!Number.isFinite(hours) || hours < 0 || !Number.isFinite(tollAmount) || tollAmount < 0) {
         error.textContent = "Enter valid non-negative values for travel time and tolls.";
         return;
       }
+      if (additional.checked && (!Number.isInteger(additionalCountValue) || additionalCountValue < 1)) {
+        error.textContent = "Enter a whole number of at least 1 for additional disciplines.";
+        return;
+      }
+      if (selectedTypes.length === 0 || selectedDisciplines.length === 0) {
+        error.textContent = "Select at least one unit type and one discipline to calculate a price.";
+        document.getElementById("unitPrice").textContent = "—";
+        document.getElementById("totalPrice").textContent = "—";
+        breakdown.replaceChildren();
+        return;
+      }
       error.textContent = "";
 
-      const bandIndex = bands.reduce((selected, band, index) => count >= band.min ? index : selected, 0);
-      const baseRate = pricing[unitType.value][discipline.value][bandIndex];
-      const additionalRate = Number(additional.value) * 15;
+      const combinations = selectedTypes.flatMap(type => {
+        const count = typeQuantityValues.get(type) ?? 1;
+        const bandIndex = bands.reduce((selected, band, index) => count >= band.min ? index : selected, 0);
+        return selectedDisciplines
+          .filter(name => Object.hasOwn(pricing[type], name))
+          .map(name => ({ type, discipline: name, count, rate: pricing[type][name][bandIndex] }));
+      });
+      const totalUnits = selectedTypes.reduce((sum, type) => sum + (typeQuantityValues.get(type) ?? 1), 0);
+      const baseSubtotal = combinations.reduce((sum, combination) => sum + combination.rate * combination.count, 0);
+      const baseRate = totalUnits > 0 ? baseSubtotal / totalUnits : 0;
+      const additionalRate = additional.checked ? additionalCountValue * 15 : 0;
       const rate = baseRate + additionalRate;
       const travelCost = hours * 75;
-      const baseSubtotal = baseRate * count;
-      const additionalCost = additionalRate * count;
+      const additionalCost = additionalRate * totalUnits;
       const total = baseSubtotal + additionalCost + travelCost + tollAmount;
 
       document.getElementById("unitPrice").textContent = currency.format(rate);
       document.getElementById("totalPrice").textContent = currency.format(total);
-      const rows = [
-        ["Base units", `${count} × ${currency.format(baseRate)}`, currency.format(baseSubtotal)]
-      ];
-      if (additionalRate > 0) rows.push(["Additional discipline", `${count} × ${currency.format(additionalRate)}`, currency.format(additionalCost)]);
+      const rows = combinations.map(({ type, discipline: name, count, rate: combinationRate }) => [
+        `${type === "upright" ? "Upright / Inverted" : "Stereo"} — ${name}`,
+        `${count} × ${currency.format(combinationRate)}`,
+        currency.format(combinationRate * count)
+      ]);
+      if (additionalRate > 0) rows.push([
+        "Additional disciplines",
+        `${totalUnits} units × ${additionalCountValue} × ${currency.format(15)}`,
+        currency.format(additionalCost)
+      ]);
       if (travelCost > 0) rows.push(["Travel", `${hours} × ${currency.format(75)}`, currency.format(travelCost)]);
       if (tollAmount > 0) rows.push(["Other tolls / charges", "", currency.format(tollAmount)]);
       breakdown.replaceChildren(...rows.map(([label, detail, amount]) => {
@@ -222,8 +318,14 @@
       }));
     }
 
-    unitType.addEventListener("change", updateDisciplines);
-    [discipline, quantity, additional, travelHours, tolls].forEach(control => {
+    unitTypes.addEventListener("change", updateDisciplines);
+    disciplines.addEventListener("change", calculate);
+    additional.addEventListener("change", () => {
+      additionalCountSection.hidden = !additional.checked;
+      additionalCount.disabled = !additional.checked;
+      calculate();
+    });
+    [additionalCount, travelHours, tolls].forEach(control => {
       control.addEventListener("input", calculate);
       control.addEventListener("change", calculate);
     });
